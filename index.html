@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Gallery</title>
+
+<style>
+/* Гол биеийн стиль: margin=0, font, wallpaper, text color */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: url('https://i.imgur.com/shineWallpaper.png') no-repeat center center fixed; /* wallpaper */
+  background-size: cover; /* бүрэн дэлгэцэнд fit */
+  color: #fff;
+}
+
+/* Гарчиг */
+h1 {
+  text-align: center;
+  margin: 30px 0;
+  font-size: 42px;
+  color: #ff4fa3;
+}
+
+/* Хайлтын хайрцагын стиль */
+.search-box {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+/* Input textbox */
+.search-box input {
+  width: 360px;
+  max-width: 80%;
+  padding: 12px 15px;
+  border-radius: 20px;
+  border: 1px solid #ff4fa3;
+  background: #111;
+  color: #fff;
+}
+
+/* Хайлтын товч */
+.search-box button {
+  padding: 12px 18px;
+  border-radius: 20px;
+  border: none;
+  background: #ff4fa3;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Дууны картууд байрлах grid */
+#musics {
+  width: 90%;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* responsive grid */
+  gap: 20px;
+  padding-bottom: 50px;
+}
+
+/* Дууны картын үндсэн дизайн */
+.music-card {
+  background: rgba(0,0,0,0.6); /* хагас тунгалаг хар */
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: 0.3s;
+  position: relative;
+}
+
+/* Карт дахь зураг */
+.music-card img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover; /* зураг картд fit */
+}
+
+/* Дууны нэр, артистын нэр padding */
+.title, .artist {
+  padding: 8px 12px;
+}
+
+/* Дууны нэр */
+.title {
+  font-weight: bold;
+  color: #ff7abf;
+}
+
+/* Артистын нэр */
+.artist {
+  font-size: 13px;
+  color: #aaa;
+}
+
+/* Hover эффект: дууны карт өндийж харагдана */
+.music-card:hover {
+  transform: translateY(-4px);
+}
+</style>
+</head>
+
+<body>
+
+<!-- Гарчиг -->
+<h1>Music Gallery</h1>
+
+<!-- Хайлтын хэсэг -->
+<div class="search-box">
+  <input type="text" id="searchInput" placeholder="Дуу хайх... (ж: Eminem, Billie Eilish)">
+  <button onclick="searchMusic()">Хайх</button>
+</div>
+
+<!-- Дууны картууд байрлах div -->
+<div id="musics"></div>
+
+<script>
+/* ==== Дууны мэдээллийг ачааллах функц ==== */
+function loadMusic(query) {
+    // Deezer API-ээс хайлт хийх URL
+    let url = `https://api.deezer.com/search?q=${query}&limit=12&output=jsonp`;
+
+    // JSONP fetch функц ашиглан API-аас мэдээлэл авах
+    fetchJsonp(url)
+        .then(res => res.json())
+        .then(data => {
+            let musics = data.data; // API-аас ирсэн дууны массив
+            let div = document.getElementById("musics");
+            div.innerHTML = ""; // өмнөх дууны картуудыг арилгах
+
+            // Хэрвээ дуу олдсонгүй бол мэдэгдэл гаргах
+            if(musics.length === 0){
+                div.innerHTML = "<p style='text-align:center;color:#ff4fa3;'>Үр дүн олдсонгүй</p>";
+                return;
+            }
+
+            // Дууны карт үүсгэх
+            musics.forEach(m => {
+                let card = document.createElement("div");
+                card.className = "music-card"; // css class
+                card.innerHTML = `
+                    <img src="${m.album.cover_medium}"> <!-- Дууны зургийн cover -->
+                    <div class="title">${m.title}</div> <!-- Дууны нэр -->
+                    <div class="artist">${m.artist.name}</div> <!-- Артистын нэр -->
+                `;
+                div.appendChild(card); // musics div-д нэмэх
+            });
+        });
+}
+
+/* ==== Input дээр бичихэд шууд хайлт хийх ==== */
+document.getElementById("searchInput").addEventListener("input", function() {
+    let text = this.value.trim();
+    if(text !== "") loadMusic(text); // хоосон биш бол хайх
+    else document.getElementById("musics").innerHTML = ""; // хоосон бол устгах
+});
+
+/* ==== Хайлтын товч ==== */
+function searchMusic() {
+    let text = document.getElementById("searchInput").value.trim();
+    if(text !== "") loadMusic(text);
+}
+
+/* ==== JSONP fetch Deezer API ==== */
+function fetchJsonp(url) {
+    return new Promise((resolve, reject) => {
+        const cb = "jsonp_callback_" + Math.round(Math.random()*100000);
+        const script = document.createElement("script");
+        script.src = url + "&callback=" + cb;
+
+        window[cb] = (data) => {
+            delete window[cb]; // callback устгах
+            document.body.removeChild(script); // script устгах
+            resolve({json: () => Promise.resolve(data)});
+        };
+
+        script.onerror = reject;
+        document.body.appendChild(script);
+    });
+}
+
+/* ==== Анх ачааллахад top 12 дуу ==== */
+loadMusic("top");
+</script>
+
+</body>
+</html>
